@@ -2,7 +2,7 @@
 name: gh-stack
 description: >
   Manages stacked PRs and splits multi-part work into reviewable branches with gh-stack.
-  Use for stack creation, viewing, edits, push, submit, sync, rebase, merge, or checkout;
+  Use for stack creation, linking existing PRs, viewing, edits, push, submit, sync, rebase, merge, or checkout;
   when asked to split or isolate work for review; whenever a user mentions a stack,
   branch layers, dependent PRs, or gh stack; or when a stack is checked out.
 metadata:
@@ -29,10 +29,16 @@ layers, read `references/stack-design.md`.
 
 ## Setup
 
-Requires Git 2.36+ and an authenticated GitHub CLI.
+Requires Git 2.36+ and an authenticated GitHub CLI. For stacked PRs, prefer `gh stack` over
+manually chaining PR bases: changing bases alone does not register a stack on GitHub.
+
+Before making changes, run `gh stack --help` to check which commands are installed. Check
+`gh stack <command> --help` for the flags and defaults on this machine; the extension and this
+skill can be updated independently. If the extension or a required command is missing, offer to
+install (`gh extension install github/gh-stack`) or upgrade it before proceeding. If the repository
+doesn't support stacks (exit 9), explain the limitation before offering a manual alternative.
 
 ```bash
-gh extension install github/gh-stack
 git config rerere.enabled true         # remember conflict resolutions
 git config remote.pushDefault origin   # required if the repo has more than one remote
 ```
@@ -85,6 +91,14 @@ gh stack push
 
 ## Core loop
 
+**Already have PRs?** Pass all PR numbers from bottom to top, for example `gh stack link 41 42 43`
+(see [link](references/commands.md#link)). This registers the stack on GitHub without local
+tracking. To import it locally, run `gh stack checkout <top-pr>` and verify with `gh stack view --json`.
+
+**Starting a new stack?** Check `gh stack submit --help` before publishing. Older versions expose
+`--draft` and require `gh stack submit --auto --draft` for drafts. The example below uses the
+current `--auto` default.
+
 ```bash
 gh stack init auth              # create the stack and check out its branch
 git add ... && git commit -m "Add auth middleware"
@@ -94,7 +108,7 @@ gh stack submit --auto          # push every branch and open draft PRs
 gh stack view --json            # confirm
 ```
 
-Add `--open` to `submit` to create PRs ready for review instead of drafts. Branch names are
+`--open` marks both new and existing PRs ready for review. Branch names are
 verbatim — `gh stack add refactor/foo` creates `refactor/foo`.
 
 ## Staying in sync
